@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';import {once} from 'node:events';import {tmpdir} from 'node:os';import {join} from 'node:path';import {mkdtempSync} from 'node:fs';
+const port=String(20000+Math.floor(Math.random()*15000)),origin='http://127.0.0.1:'+port;
+const server=spawn(process.execPath,['server.mjs'],{env:{...process.env,DATA_DIR:mkdtempSync(join(tmpdir(),'gaze-test-')),TEACHER_KEY:'test-only',PORT:port}});
+try{
+ await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('시험 서버 시작 실패')})]);
+ const post=async(p,v)=>{const r=await fetch(origin+'/api/'+p,{method:'POST',body:JSON.stringify(v)});return [r.status,await r.json()]};
+ assert.equal((await fetch(origin)).status,200);
+ for(const id of [45434,437984,435882])assert.equal((await fetch(origin+'/art/'+id+'.jpg')).status,200);
+ const key='test-only',room=(await post('teacher/create',{key}))[1].room;
+ const a={room,work:1,token:crypto.randomUUID()},b={...a,token:crypto.randomUUID()};
+ for(const user of [a,b])assert.equal((await post('open',user))[0],200);
+ assert.equal((await post('wall',a))[0],403);
+ for(const u of [a,b]){
+ const draft={first:'시각적 근거를 연결한 글',evidence:'파도와 산의 크기',analysis:'거리감',hints:['맥락 자료']};
+ assert.equal((await post('draft',{...u,draft}))[0],200);assert.equal((await post('first',{...u,draft}))[0],200);
+ }
+ assert.equal((await post('wall',a))[1].length,1);
+ assert.equal((await post('draft',{...a,draft:{first:'덮어쓰기'}}))[0],409);
+ assert.equal((await post('final',{...a,final:'새 비평',reason:'관찰 근거 보완'}))[0],200);
+ const rows=(await post('teacher/list',{room,key}))[1];assert.equal(rows.length,2);
+ assert.equal(rows[0].first,'시각적 근거를 연결한 글' );
+ const peer=(await post('wall',a))[1][0];
+ assert.equal((await post('teacher/respond',{room,key,id:peer.id,feedback:'관계를 설명해 보세요.',hidden:true}))[0],200);
+ assert.equal((await post('wall',a))[1].length,0);assert.ok((await post('open',b))[1].feedback);
+ assert.equal((await post('teacher/list',{room,key:'x'}))[0],403);
+ console.log('PASS · 세 이미지, 학급 개설, 두 학생, 초안 보존, 동료 공개, 수정·교사 질문·숨김, 교사 전용 조회');
+}finally{server.kill()}
+

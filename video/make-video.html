@@ -1,0 +1,16 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>미술관 영상 제작</title><body><button id="start">트레일러 만들기 · 36초</button><p id="msg"></p><canvas id="c" width="1280" height="720"></canvas><script>
+const scenes=[
+ ['45434','시선의 미술관','중학교 1·2학년을 위한 미술 비평 수업'],
+ ['45434','큰 파도는 왜 더 크게 느껴질까?','곡선과 크기 차이를 따라 시각적 근거를 찾습니다.'],
+ ['437984','필요한 도움을 고릅니다','어떤 색과 무늬에서 눈길이 멈췄는지 설명합니다.'],
+ ['435882','이제 나의 관점으로','작품의 맥락을 읽고 표현 효과를 판단합니다.'],
+ ['437984','친구는 어디를 보았을까?','첫 비평을 쓴 뒤 같은 작품의 다른 해석을 읽습니다.'],
+ ['45434','내 글을 다시 읽는 시간','생각을 유지하거나 다듬고 그 이유를 남깁니다.']
+];
+start.onclick=async()=>{start.disabled=true;try{const imgs=await Promise.all(scenes.map(s=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src='../public/art/'+s[0]+'.jpg'})));
+const ctx=c.getContext('2d'),stream=c.captureStream(20),rec=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp9'}),chunks=[];
+rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='시선의미술관-트레일러.webm';a.click();stream.getTracks().forEach(t=>t.stop());msg.textContent='36초 영상 생성 완료';start.disabled=false};
+function draw(t){const n=Math.min(5,Math.floor(t/6000)),i=imgs[n],s=scenes[n];ctx.fillStyle='#f7f5ef';ctx.fillRect(0,0,1280,720);const z=Math.min(1150/i.width,495/i.height);ctx.drawImage(i,(1280-i.width*z)/2,25,i.width*z,i.height*z);ctx.fillStyle='#223c36';ctx.font='bold 46px Malgun Gothic';ctx.fillText(s[1],62,590);ctx.font='28px Malgun Gothic';ctx.fillText(s[2],64,646);ctx.fillRect(0,706,1280*t/36000,14)}
+draw(0);rec.start();const begin=performance.now();const tick=setInterval(()=>{const t=performance.now()-begin;draw(Math.min(t,35999));if(t>=36000){clearInterval(tick);rec.stop()}},50)
+}catch(e){msg.textContent=String(e);start.disabled=false}};
+</script></body></html>

@@ -8,7 +8,7 @@ const works=[
 const steps=['첫 대면','근거와 조형','맥락과 판단','첫 비평','다른 시선','다시 쓰기'];
 const status=t=>$('status').textContent=t;
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
-let session=get('gaze.room')||{room:'',token:''}, w=0, step=0, d={}, pinMode=false, timer, pending=Promise.resolve(),routeId=0,teacherKey='',teacherRoom='';
+let inRoom=false; let session=get('gaze.room')||{room:'',token:''}, w=0, step=0, d={}, pinMode=false, timer, pending=Promise.resolve(),routeId=0,teacherKey='',teacherRoom='';
 const cacheKey=()=>['gaze',session.room||'solo',w].join('.');
 const saveLocal=()=>{try{localStorage.setItem(cacheKey(),JSON.stringify(d));return true}catch{status('이 기기에 저장할 수 없습니다. 입력한 글을 복사해 두세요.');return false}};
 async function api(action,body){const r=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let value;try{value=await r.json()}catch{throw Error('수업 서버에 연결하지 못했습니다.')}if(!r.ok)throw Error(value.error||'저장하지 못했습니다.');return value}
@@ -16,13 +16,13 @@ const params=()=>({...session,work:w+1});
 const payload=()=>Object.fromEntries(['impression','evidence','analysis','context','judgment','first','pin','hints'].map(k=>[k,d[k]]));
 function flush(){
  clearTimeout(timer);
- if(!session.room||d.locked||!wValid())return pending;
+ if(!session.room||d.locked||!inRoom)return pending;timer=0;
  const body={...params(),draft:payload()}, key=cacheKey();
  pending=pending.catch(()=>{}).then(()=>api('draft',body)).then(()=>{if(key===cacheKey())status('수업에 자동 저장됨')}).catch(e=>{if(key===cacheKey())status(e.message+' 이 기기에 남은 글은 다시 연결해 저장할 수 있습니다.');});
  return pending;
 }
 function wValid(){return /^#room-[123]$/.test(location.hash)}
-function changed(){if(saveLocal())status(session.room?'저장 대기 중':'이 기기에 저장됨 · 개인 관람');clearTimeout(timer);if(!d.locked&&session.room)timer=setTimeout(flush,550)}
+function changed(){if(saveLocal())status(session.room?'저장 대기 중':'이 기기에 저장됨 · 개인 관람');clearTimeout(timer);if(!d.locked&&session.room)timer=setTimeout(()=>{timer=0;flush()},550)}
 function field(k,title,rows=3){return '<label for="'+k+'">'+title+'</label><textarea id="'+k+'" rows="'+rows+'" maxlength="3500" '+(d.locked&&!['final','reason'].includes(k)?'readonly':'')+'>'+esc(d[k])+'</textarea>'}
 function modal(html){$('box').innerHTML=html;if(!$('dialog').open)$('dialog').showModal()}
 $('close').onclick=()=>$('dialog').close();
@@ -36,10 +36,10 @@ function panel(){
  }
  if(step===2)return '<details data-hint="맥락 자료"><summary>작품의 맥락 읽기</summary><p>'+a.ctx+'</p><a target="_blank" rel="noopener" href="https://www.metmuseum.org/art/collection/search/'+a.id+'">소장처 작품 기록 ↗</a></details>'+field('context','화면의 어느 부분과 맥락을 연결했나요?')+field('judgment','어떤 표현이 효과적이라고 판단하나요? 기준과 이유를 써 보세요.');
  if(step===3)return '<details><summary>내 관찰과 분석 다시 보기</summary><p class="preserve">'+esc([d.impression,d.evidence,d.analysis,d.context,d.judgment].filter(Boolean).join('\n'))+'</p></details>'+field('first','관찰과 판단을 연결해 첫 비평을 써 보세요.',6)+(d.locked?'<p>첫 비평을 보존했습니다.</p>':'<button class="primary" id="submit">첫 비평 확정하기</button>');
- if(step===4)return '<p>같은 작품에서 다른 사람이 고른 근거를 읽어 보세요.</p><div id="wall" class="wall"></div>'+(session.room?'<button id="refresh">새 감상 확인</button>':'<p>개인 관람 중입니다. 학급 감상은 수업 코드로 연결하면 볼 수 있습니다.</p>');
+ if(step===4)return '<details><summary>내 첫 비평과 나란히 읽기</summary><p class="preserve">'+esc(d.first)+'</p></details><p>같은 작품에서 다른 사람이 고른 근거를 읽어 보세요.</p><div id="wall" class="wall"></div>'+(session.room?'<button id="refresh">새 감상 확인</button>':'<p>개인 관람 중입니다. 학급 감상은 수업 코드로 연결하면 볼 수 있습니다.</p>');
  return '<details open><summary>내 첫 비평</summary><p class="preserve">'+esc(d.first)+'</p></details>'+(d.feedback?'<blockquote>교사의 질문 · '+esc(d.feedback)+'</blockquote>':'')+field('final','유지하거나 다듬은 나의 비평',5)+field('reason','어떤 근거나 다른 시선을 고려했나요? 내 해석을 유지한 이유도 좋습니다.')+'<button class="primary" id="finish">최종 비평 저장</button>';
 }
-async function loadWall(){if(!session.room||!$('wall'))return;const target=$('wall');try{const rows=await api('wall',params());target.innerHTML=rows.length?rows.map((r,i)=>'<article><strong>시선 '+(i+1)+'</strong><p>'+esc(r.evidence)+'</p>'+esc(r.first)+'</article>').join(''):'<p>아직 이 작품에 제출된 다른 감상이 없습니다. 잠시 뒤 다시 확인하세요.</p>'}catch(e){target.textContent=e.message}}
+async function loadWall(){if(!session.room||!$('wall'))return;const target=$('wall');try{const rows=await api('wall',params());target.innerHTML=rows.length?rows.map((r,i)=>'<article><strong>시선 '+(i+1)+'</strong><p>'+esc(r.evidence)+'</p>'+esc(r.first)+'</article>').join(''):'<article><strong>이 작품의 첫 관람객이에요.</strong><p>기다리는 동안 내 근거를 다시 읽어 보세요. 친구의 제출이 끝나면 아래 버튼으로 새 감상을 확인할 수 있어요.</p></article>'}catch(e){target.textContent=e.message}}
 function render(){
  const a=works[w]; $('app').innerHTML='<p><a href="#home">전시 목록</a> / '+a.mode+'</p><h2>'+a.name+'</h2><div class="room"><div class="art"><div class="canvas" id="canvas"><img src="art/'+a.id+'.jpg" alt="'+a.alt+'">'+(d.pin?'<span class="pin" style="left:'+Number(d.pin.x)+'%;top:'+Number(d.pin.y)+'%"></span>':'')+'</div><p class="caption">'+a.artist+' · '+a.date+' · The Met</p><div class="actions"><button id="zoom">작품 확대</button>'+(step===1&&!d.locked?'<button id="pin">'+(pinMode?'표시할 위치를 누르세요':'근거 위치 표시')+'</button>':'')+'</div></div><div><div class="steps">'+steps.map((s,i)=>'<button data-step="'+i+'" '+(i===step?'aria-current="step"':'')+' '+(i>3&&!d.locked?'disabled':'')+'>'+s+'</button>').join('')+'</div><h2>'+steps[step]+'</h2>'+panel()+'<div class="actions">'+(step<3||step===4||step===3&&d.locked?'<button id="next">다음 단계 →</button>':'')+(step===5&&d.done?'<a class="btn" href="'+(w<2?'#room-'+(w+2):'#home')+'">'+(w<2?'다음 전시실':'전시 목록')+' →</a>':'')+'</div></div></div>';
  document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>advance(Number(b.dataset.step)));if($('next'))$('next').onclick=()=>advance(step+1);
@@ -54,8 +54,8 @@ function render(){
 }
 function advance(n){step=n;pinMode=false;d.step=n;saveLocal();render()}
 async function route(){
- const id=++routeId;clearTimeout(timer);const m=location.hash.match(/^#room-([123])$/);if(!m){home();return}
- w=Number(m[1])-1;pinMode=false;d=get(cacheKey())||{};step=Math.min(d.step||0,d.locked?5:3);
+ const id=++routeId;if(timer){clearTimeout(timer);if(inRoom)flush();timer=0}inRoom=false;const m=location.hash.match(/^#room-([123])$/);if(!m){home();return}
+ inRoom=true;w=Number(m[1])-1;pinMode=false;d=get(cacheKey())||{};step=Math.min(d.step||0,d.locked?5:3);
  if(session.room){try{const state=await api('open',params());if(id!==routeId)return;d={...state.draft,...d,feedback:state.feedback};if(state.first){Object.assign(d,state.draft,{first:state.first,locked:true});d.final??=state.final;d.reason??=state.reason;d.done??=!!state.final}else{d.locked=false;step=Math.min(step,3)}}catch(e){if(id!==routeId)return;status(e.message)}}
  render();
 }
@@ -70,4 +70,5 @@ function teacher(){
  }catch(e){$('notice').textContent=e.message}};
 }
 $('teacher').onclick=teacher;window.addEventListener('hashchange',route);route();
+
 
