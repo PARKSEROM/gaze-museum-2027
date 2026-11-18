@@ -13,6 +13,7 @@ const db=new DatabaseSync(resolve(data,'museum.sqlite'));
 db.exec(`PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,room TEXT NOT NULL,student TEXT NOT NULL,work INTEGER NOT NULL,draft TEXT NOT NULL DEFAULT '{}',first TEXT,final TEXT,reason TEXT,feedback TEXT DEFAULT '',hidden INTEGER DEFAULT 0,UNIQUE(room,student,work));`);
+db.exec('CREATE TABLE IF NOT EXISTS exhibitions(room TEXT, work INTEGER, settings TEXT NOT NULL, PRIMARY KEY(room,work))');
 const hash=s=>createHash('sha256').update(String(s)).digest();
 function fail(status,message){throw Object.assign(new Error(message),{status})}
 function api(path,b){
@@ -20,6 +21,26 @@ function api(path,b){
  if(teacher&&!timingSafeEqual(hash(b.key),hash(secret)))fail(403,'교사 열쇠를 확인하세요.');
  if(path==='teacher/create'){const code=randomBytes(5).toString('hex').toUpperCase();db.prepare('INSERT INTO rooms VALUES(?)').run(code);return {room:code}}
  if(!db.prepare('SELECT code FROM rooms WHERE code=?').get(room))fail(404,'수업 코드를 확인하세요.');
+ if(path==='catalog')return db.prepare('SELECT work,settings FROM exhibitions WHERE room=?').all(room).map(r=>({work:r.work,...JSON.parse(r.settings)}));
+ if(path==='teacher/edit'){
+   const work=Number(b.work), entry=b.entry;
+   if(![1,2,3].includes(work)||!entry||typeof entry!=='object')fail(400,'작품 설정을 확인하세요.');
+   const clean={};
+   for(const k of ['name','artist','date','alt','image','source','ctx','example','questions','helpers']){
+     if(typeof entry[k]!=='string'||entry[k].length>6000)fail(400,'항목의 길이를 확인하세요.');
+     clean[k]=entry[k].trim();
+   }
+   if(!clean.name||!clean.artist||!clean.alt||!clean.ctx||clean.questions.split('\n').length!==6||clean.questions.split('\n').some(q=>!q.trim()))fail(400,'작품 정보와 단계별 질문 여섯 개를 작성하세요.');
+   for(const [key,val] of [['image',clean.image],['source',clean.source]]){
+     if(key==='image'&&/^art\/(45434|437984|435882)\.jpg$/.test(val))continue;
+     let url;try{url=new URL(val)}catch{fail(400,'이미지와 출처에는 HTTPS 주소를 입력하세요.')}
+     if(url.protocol!=='https:')fail(400,'HTTPS 주소를 입력하세요.');
+   }
+   const prev=db.prepare('SELECT settings FROM exhibitions WHERE room=? AND work=?').get(room,work);
+   const used=db.prepare("SELECT 1 FROM notes WHERE room=? AND work=? AND (first IS NOT NULL OR draft NOT IN ('{}','null')) LIMIT 1").get(room,work);
+   if(used&&JSON.stringify(clean)!==prev?.settings)fail(409,'이 작품의 활동 기록이 있습니다. 새 수업에서 변경하면 기존 글을 보존할 수 있습니다.');
+   db.prepare('INSERT INTO exhibitions VALUES(?,?,?) ON CONFLICT(room,work) DO UPDATE SET settings=excluded.settings').run(room,work,JSON.stringify(clean));return {};
+ }
  if(path==='teacher/list')return db.prepare('SELECT id,substr(student,1,8) AS alias,work,draft,first,final,reason,feedback,hidden FROM notes WHERE room=? ORDER BY student,work').all(room);
  if(path==='teacher/respond'){const update=db.prepare('UPDATE notes SET feedback=?, hidden=? WHERE id=? AND room=?').run(String(b.feedback||'').slice(0,1500),Number(!!b.hidden),Number(b.id),room);if(!update.changes)fail(404,'기록을 찾을 수 없습니다.');return {}}
  if(!/^[a-f0-9-]{36}$/.test(b.token||''))fail(400,'학습자 연결 정보를 확인하세요.');

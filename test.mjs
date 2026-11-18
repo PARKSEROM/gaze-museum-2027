@@ -8,6 +8,10 @@ try{
  assert.equal((await fetch(origin)).status,200);
  for(const id of [45434,437984,435882])assert.equal((await fetch(origin+'/art/'+id+'.jpg')).status,200);
  const key='test-only',room=(await post('teacher/create',{key}))[1].room;
+ const edited={name:'시선 실험',artist:'수업 작품',date:'2026',alt:'시험 작품',image:'art/45434.jpg',source:'https://www.metmuseum.org/art/collection/search/45434',ctx:'공간의 앞뒤를 살펴봅니다.',example:'',questions:Array(6).fill('어디에 눈이 머물렀나요?').join('\n'),helpers:'2 | 크기 | 어떤 관계인가요?'};
+ assert.equal((await post('teacher/edit',{room,key:'wrong',work:1,entry:edited}))[0],403);
+ assert.equal((await post('teacher/edit',{room,key,work:1,entry:edited}))[0],200);
+ assert.equal((await post('catalog',{room}))[1][0].name,edited.name);
  const a={room,work:1,token:crypto.randomUUID()},b={...a,token:crypto.randomUUID()};
  for(const user of [a,b])assert.equal((await post('open',user))[0],200);
  assert.equal((await post('wall',a))[0],403);
@@ -20,6 +24,7 @@ try{
  assert.equal((await post('final',{...a,final:'새 비평',reason:'관찰 근거 보완'}))[0],200);
  const rows=(await post('teacher/list',{room,key}))[1];assert.equal(rows.length,2);
  assert.equal(rows[0].first,'시각적 근거를 연결한 글' );
+ assert.equal((await post('teacher/edit',{room,key,work:1,entry:{...edited,name:'다른 작품'}}))[0],409);
  const peer=(await post('wall',a))[1][0];
  assert.equal((await post('teacher/respond',{room,key,id:peer.id,feedback:'관계를 설명해 보세요.',hidden:true}))[0],200);
  assert.equal((await post('wall',a))[1].length,0);assert.ok((await post('open',b))[1].feedback);
