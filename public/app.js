@@ -44,7 +44,11 @@ function modal(html){$('box').innerHTML=html;if(!$('dialog').open)$('dialog').sh
 $('close').onclick=()=>$('dialog').close();
 function home(){
  const a=works[0];
- $('app').innerHTML='<section class="hero"><div><small class="subject">중학교 미술 · 감상과 비평</small><h1>시선의<br>미술관</h1><p>한 작품 앞에 머물며, 내 시선이 닿은 이유를 찾아보세요.</p><div class="actions"><button id="classEntry" class="primary">'+(session.room?'수업 이어가기':'수업 코드로 입장')+'</button><button id="solo">자유 관람</button></div></div><figure><img class="exhibit" src="'+esc(a.image)+'" alt="'+esc(a.alt)+'"><figcaption>'+esc(a.name)+' · '+esc(a.artist)+'</figcaption></figure></section><h2>전시 안내</h2><section class="directory">'+works.map((a,i)=>'<a href="#room-'+(i+1)+'"><small>'+esc(a.mode)+'</small><strong>'+esc(a.name)+'</strong><span>→</span></a>').join('')+'</section>';
+ $('app').innerHTML='<section class="hero"><div><small class="subject">중학교 미술 · 감상과 비평</small><h1>시선의<br>미술관</h1><p>한 작품 앞에 머물며, 내 시선이 닿은 이유를 찾아보세요.</p><div class="actions"><button id="classEntry" class="primary">'+(session.room?'수업 이어가기':'수업 코드로 입장')+'</button><button id="solo">자유 관람</button></div></div><figure><img class="exhibit" src="'+esc(a.image)+'" alt="'+esc(a.alt)+'"><figcaption>'+esc(a.name)+' · '+esc(a.artist)+'</figcaption></figure></section><h2>전시 안내</h2><section class="directory">'+works.map((art,i)=>{
+   const label='<small>'+esc(art.mode)+'</small><strong>'+esc(art.name)+'</strong>';
+   if(session.room)return '<a href="#room-'+(i+1)+'">'+label+'<span aria-hidden="true">→</span></a>';
+   return '<div class="exhibition-note">'+label+'</div>';
+ }).join('')+'</section>';
  $('classEntry').onclick=()=>session.room?location.hash='room-1':$('enter').click();
  $('solo').onclick=async()=>{session={room:'',token:''};localStorage.removeItem('gaze.room');await catalog('');location.hash='room-1'};
 }
