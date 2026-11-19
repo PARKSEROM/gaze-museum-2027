@@ -43,6 +43,7 @@ function field(k,title,rows=3){return '<label for="'+k+'">'+title+'</label><text
 function modal(html){$('box').innerHTML=html;if(!$('dialog').open)$('dialog').showModal()}
 $('close').onclick=()=>$('dialog').close();
 function home(){
+ $('enter').hidden=true;
  const a=works[0];
  $('app').innerHTML='<section class="hero"><div><small class="subject">중학교 미술 · 감상과 비평</small><h1>시선의<br>미술관</h1><p>한 작품 앞에 머물며, 내 시선이 닿은 이유를 찾아보세요.</p><div class="actions"><button id="classEntry" class="primary">'+(session.room?'수업 이어가기':'수업 코드로 입장')+'</button><button id="solo">자유 관람</button></div></div><figure><img class="exhibit" src="'+esc(a.image)+'" alt="'+esc(a.alt)+'"><figcaption>'+esc(a.name)+' · '+esc(a.artist)+'</figcaption></figure></section><h2>전시 안내</h2><section class="directory">'+works.map((art,i)=>{
    const label='<small>'+esc(art.mode)+'</small><strong>'+esc(art.name)+'</strong>';
@@ -64,6 +65,8 @@ function panel(){
 }
 async function loadWall(){if(!session.room||!$('wall'))return;const target=$('wall');try{const rows=await api('wall',params());target.innerHTML=rows.length?rows.map((r,i)=>'<article><strong>시선 '+(i+1)+'</strong><p>'+esc(r.evidence)+'</p>'+esc(r.first)+'</article>').join(''):'<article><strong>이 작품의 첫 관람객이에요.</strong><p>기다리는 동안 내 근거를 다시 읽어 보세요. 친구의 제출이 끝나면 아래 버튼으로 새 감상을 확인할 수 있어요.</p></article>'}catch(e){target.textContent=e.message}}
 function render(){
+ $('enter').hidden=false;
+ $('enter').textContent=session.room?'수업 변경':'수업 코드로 입장';
  const a=works[w]; $('app').innerHTML='<p><a href="#home">전시 목록</a> / '+esc(a.mode)+'</p><h2>'+esc(a.name)+'</h2><div class="room"><div class="art"><div class="canvas" id="canvas"><img class="exhibit" src="'+esc(a.image)+'" alt="'+esc(a.alt)+'">'+(d.pin?'<span class="pin" style="left:'+Number(d.pin.x)+'%;top:'+Number(d.pin.y)+'%"></span>':'')+'</div><p class="caption">'+esc(a.artist)+' · '+esc(a.date)+'</p><div class="actions"><button id="zoom" aria-label="작품 확대">확대</button>'+(step===1&&!d.locked?'<button id="pin">'+(pinMode?'표시할 위치를 누르세요':'근거 위치 표시')+'</button>':'')+'</div></div><div><details class="progress"><summary>감상 순서 · ' + (step+1) + '/6</summary><div class="steps">'+steps.map((s,i)=>'<button data-step="'+i+'" '+(i===step?'aria-current="step"':'')+' '+(i>3&&!d.locked?'disabled':'')+'>'+s+'</button>').join('')+'</div></details><h2>'+steps[step]+'</h2>'+panel()+'<div class="actions"><button id="method">비평 길잡이</button>'+(step<3||step===4||step===3&&d.locked?'<button id="next">다음 단계 →</button>':'')+(step===5&&d.done?'<a class="btn" href="'+(w<2?'#room-'+(w+2):'#home')+'">'+(w<2?'다음 전시실':'전시 목록')+' →</a>':'')+'</div></div></div>';
  $('method').onclick=theory; document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>advance(Number(b.dataset.step)));if($('next'))$('next').onclick=()=>advance(step+1);
  $('zoom').onclick=()=>modal('<img class="exhibit" src="'+esc(a.image)+'" alt="'+esc(a.alt)+'">');
