@@ -5,7 +5,7 @@ const originals=[
  {id:437984,name:'요람을 흔드는 여인',artist:'빈센트 반 고흐',date:'1889년',alt:'꽃무늬 배경 앞에 앉은 여인이 두 손으로 줄을 잡고 있다.',mode:'필요한 도움 고르기',ctx:'작품의 원제 La Berceuse는 요람을 흔드는 사람을 가리킵니다. 제목을 알고 나서 손과 줄이 어떻게 읽히는지 살펴보세요.',q:'배경의 반복되는 무늬와 인물 옷의 넓은 색면을 비교해 보세요. 어디에서 시선이 멈추나요?'},
  {id:435882,name:'사과와 앵초 화분이 있는 정물',artist:'폴 세잔',date:'약 1890년',alt:'탁자 위 사과들과 앵초 화분을 그린 정물화.',mode:'스스로 비평 구성하기',ctx:'사람과 사건이 등장하지 않는 정물화입니다. 제목은 사과와 화분을 함께 언급합니다. 화면에서 둘의 비중도 같다고 느껴지나요?'}
 ];
-const prompts=['처음 눈길이 머문 곳은 어디였나요? 어떤 느낌이 들었나요?','그림에서 눈길이 간 한 곳을 짚어 보세요. 그곳에는 무엇이 보이나요?','맥락을 읽은 지금, 내 해석을 유지하거나 바꾸게 된 근거는 무엇인가요?','나는 이 작품을 어떻게 보나요? 가장 설득력 있는 근거와 표현에 대한 판단을 한 편의 비평으로 써 보세요.','친구는 어디에서 어떤 근거를 찾았나요?','친구 글을 읽고 작품을 다시 보세요. 새로 눈에 들어온 부분이 있나요? 처음과 같다면 친구와 내가 살펴본 부분을 비교해 보세요.'];
+const prompts=['처음 눈길이 머문 곳은 어디였나요? 어떤 느낌이 들었나요?','그림에서 눈길이 간 한 곳을 짚어 보세요. 그곳에는 무엇이 보이나요?','작품 이야기를 읽고 그림을 다시 보세요. 아까보다 더 눈여겨보게 된 부분이 있나요?','아까 네가 짚은 부분을 다시 보세요. 그 부분 때문에 작품이 어떻게 느껴졌나요?','친구는 어디에서 어떤 근거를 찾았나요?','친구 글을 읽고 작품을 다시 보세요. 새로 눈에 들어온 부분이 있나요? 처음과 같다면 친구와 내가 살펴본 부분을 비교해 보세요.'];
 const initialWorks=originals.map((a,i)=>({...a,image:'art/'+a.id+'.jpg',source:'https://www.metmuseum.org/art/collection/search/'+a.id,questions:prompts.join('\n'),helpers:[
  '2 | 크기 비교하기 | 앞쪽 파도와 멀리 있는 산의 크기를 비교해 보세요.\n2 | 선 따라가기 | '+originals[0].q,
  '2 | 색과 무늬 | '+originals[1].q+'\n2 | 시선의 방향 | 손에서 줄을 따라갈 때 눈은 어디로 향하나요?',
@@ -54,7 +54,8 @@ function home(){
  $('solo').onclick=async()=>{session={room:'',token:''};localStorage.removeItem('gaze.room');await catalog('');location.hash='room-1'};
 }
 function theory(){
- modal('<h2>비평에는 뭘 쓰면 될까?</h2><p>창가에 빈 의자 하나가 있는 사진을 떠올려 보세요.</p><blockquote>“창가를 향하고 있어서, 앉으면 편안할 것 같아.”</blockquote><blockquote>“넓은 방에 의자가 하나뿐이어서, 누군가 떠난 자리 같아.”</blockquote><p>두 사람은 어느 부분을 보고 그렇게 생각했을까요?</p><details open><summary>앤더슨의 비평 방법</summary><ol><li>반응 · 처음 느낌 말하기</li><li>지각적 분석 · 눈길이 간 색이나 모양 살피기</li><li>개인적 해석 · 그 부분을 보고 떠오른 생각 말하기</li><li>맥락 탐구 · 작품 이야기를 읽고 다시 보기</li><li>종합 · 내 생각과 이유를 한 글로 쓰기</li></ol><a href="https://doi.org/10.1080/00393541.1988.11650699" target="_blank" rel="noopener">앤더슨의 원문</a></details><button id="continue">작품 보기</button>');$('continue').onclick=()=>$('dialog').close();
+ modal('<h2>같은 사진을 보고도 왜 다르게 느낄까?</h2><figure class="study-photo"><img src="art/intro-chair.jpg" alt="초록 잔디 한가운데 놓인 낡은 나무 의자 한 개"><figcaption>사진 · Pexels</figcaption></figure><p>어디에 먼저 눈길이 갔나요? 손으로 그곳을 짚어 보세요.</p><details><summary>두 학생의 말 읽기</summary><blockquote>“등받이 나무가 햇빛을 받아서 따뜻해 보여. 잠깐 앉아 쉬고 싶어.”</blockquote><blockquote>“넓은 잔디밭에 의자가 하나만 남아 있어서 조금 쓸쓸해 보여.”</blockquote><p>두 사람은 각각 어디를 봤나요?</p></details><details><summary>앤더슨의 비평 방법</summary><ol><li>반응 · 처음 느낌 말하기</li><li>지각적 분석 · 눈길이 간 색이나 모양 살피기</li><li>개인적 해석 · 그 부분에서 떠오른 생각 말하기</li><li>맥락 탐구 · 작품 이야기를 읽고 다시 보기</li><li>종합 · 내 생각과 이유를 한 글로 쓰기</li></ol></details><button id="continue">전시 작품 보기</button>');
+ $('continue').onclick=()=>$('dialog').close();
 }
 function concepts(a){
  const terms={
@@ -64,14 +65,35 @@ function concepts(a){
  if(a.image!=='art/'+a.id+'.jpg')return '';
  return '<section class="terms"><h3>개념 알기</h3><dl>'+terms[a.id].map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl></section>';
 }
+function noteCard(title, note, commentary){
+ const art=works[w],pin=note.pin;
+ const marker=pin && [pin.x,pin.y].every(n=>Number.isFinite(n)&&n>=0&&n<=100)
+   ? '<i class="note-point" style="left:'+pin.x+'%;top:'+pin.y+'%"></i>' : '';
+ const picture='<div class="note-picture"><img src="'+esc(art.image)+'" alt="'+esc(art.name)+(marker?' · 관찰 위치 표시':'')+'">'+marker+'</div>';
+ return '<section class="note-card">'+picture+'<div><h3>'+esc(title)+'</h3>'+
+   (note.evidence?'<p>'+esc(note.evidence)+'</p>':'')+
+   (commentary?'<p class="note-comment">'+esc(commentary)+'</p>':'')+'</div></section>';
+}
+async function compareNotes(){
+ const target=$('peerNotes');
+ if(!target || !session.room || !d.refs?.length)return;
+ const ids=new Set(d.refs);
+ try{
+   const peers=await api('wall',params());
+   if(target!==$('peerNotes'))return;
+   const selected=peers.filter(peer=>ids.has(peer.id));
+   target.innerHTML=selected.map(peer=>noteCard('친구가 본 곳',peer,peer.first)).join('');
+   if(selected.length<ids.size)target.insertAdjacentHTML('beforeend','<p>현재 공개된 친구 글만 볼 수 있어요.</p>');
+ }catch(err){target.textContent=err.message}
+}
 function panel(){
  const a=works[w], q=esc(question()),help=helpers(a);
  if(step===0)return field('impression',q)+help;
  if(step===1)return (d.impression?'<p class="recall">내 첫 느낌 · '+esc(d.impression)+'</p>':'')+field('evidence',q)+help+(a.example?'<details data-hint="관찰에서 분석으로"><summary>관찰에서 분석으로 · 예시</summary><p>'+esc(a.example)+'</p></details>':'')+(d.analysis?'<p>이전에 쓴 분석 · '+esc(d.analysis)+'</p>':'')+field('interpretation','그 부분을 보니 어떤 생각이 들었나요? 그렇게 생각한 이유도 써 보세요.')+'<details><summary>첫 문장이 안 떠올라요</summary>나는 ___처럼 보였어요. 그림에서 ___을 보았기 때문이에요.</details>';
  if(step===2)return concepts(a)+'<p class="recall">맥락을 읽기 전 내 해석 · '+esc(d.interpretation||'기록 없음')+'</p><details data-hint="맥락 자료"><summary>작품의 맥락 읽기</summary><p>'+esc(a.ctx)+'</p><a target="_blank" rel="noopener" href="'+esc(a.source)+'">작품 출처 ↗</a></details>'+field('context',q)+help;
- if(step===3)return '<details><summary>내 감상 메모 펼치기</summary><p class="preserve">'+esc([d.impression,d.evidence,d.analysis,d.interpretation,d.context,d.judgment].filter(Boolean).join('\n'))+'</p></details>'+field('first',q,6)+help+(d.locked?'<p>첫 비평을 보존했습니다.</p>':'<button class="primary" id="submit">첫 비평 확정하기</button>');
+ if(step===3)return noteCard('내가 짚은 곳과 메모',d,d.interpretation)+'<details><summary>다른 메모 보기</summary><p class="preserve">'+esc([d.impression,d.evidence,d.analysis,d.interpretation,d.context,d.judgment].filter(Boolean).join('\n'))+'</p></details>'+field('first',q+'<small class="writing-tip">위 메모를 골라, 친구에게 그림을 소개하듯 이어 써 보세요.</small>',6)+help+(d.locked?'<p>첫 비평을 보존했습니다.</p>':'<button class="primary" id="submit">첫 비평 확정하기</button>');
  if(step===4)return '<p>'+q+'</p>'+help+'<details><summary>내 첫 비평과 나란히 읽기</summary><p class="preserve">'+esc(d.first)+'</p></details><div id="wall" class="wall"></div>'+(session.room?'<button id="refresh">새 감상 확인</button>':'<p>자유 관람 중입니다. 수업 코드로 연결하면 친구들의 감상을 읽을 수 있습니다.</p>');
- return '<details open><summary>내가 완성한 비평</summary><p class="preserve">'+esc(d.first)+'</p></details>'+(d.feedback?'<blockquote>'+esc(d.feedback)+'</blockquote>':'')+field('discovery',q,4)+help+'<p id="refs"></p><button id="clearRefs">참고 선택 해제</button><button class="primary" id="finish">발견 기록 저장</button>';
+ return noteCard('내가 본 곳',d,d.first)+'<div id="peerNotes"></div>'+(d.feedback?'<blockquote>'+esc(d.feedback)+'</blockquote>':'')+field('discovery',q,4)+help+'<p id="refs"></p><button id="clearRefs">참고 선택 해제</button><button class="primary" id="finish">발견 기록 저장</button>';
 }
 function groupPins(rows){
  const groups=[],unmarked=[];
@@ -117,8 +139,8 @@ function render(){
  if($('refresh'))$('refresh').onclick=loadWall;if(step===4)loadWall();
  if($('submit'))$('submit').onclick=async e=>{if(!d.evidence?.trim()||!d.first?.trim()){status('근거와 조형 단계의 관찰 근거와 첫 비평을 모두 입력하세요.');return}const b=e.currentTarget;b.disabled=true;try{await flush();if(session.room)await api('first',{...params(),draft:payload()});d.locked=true;saveLocal();advance(4)}catch(err){status(err.message)}finally{b.disabled=false}};
  if($('refs')){
- const update=()=>{$('refs').textContent='참고한 친구 글 '+(d.refs||[]).length+'개';$('clearRefs').hidden=!d.refs?.length};update();
- $('clearRefs').onclick=()=>{d.refs=[];d.done=false;saveLocal();update()};
+ compareNotes();const update=()=>{$('refs').textContent='참고한 친구 글 '+(d.refs||[]).length+'개';$('clearRefs').hidden=!d.refs?.length};update();
+ $('clearRefs').onclick=()=>{d.refs=[];d.done=false;$('peerNotes').replaceChildren();saveLocal();update()};
  }
  if($('finish'))$('finish').onclick=async()=>{try{
  if(!d.discovery?.trim())throw Error('다시 본 뒤의 생각을 한 줄 남겨 주세요.');

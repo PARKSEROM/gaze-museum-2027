@@ -78,7 +78,7 @@ function api(path,b){
  if(path==='final'&&row.first&&String(b.final||'').trim()&&String(b.reason||'').trim()){db.prepare('UPDATE notes SET final=?,reason=? WHERE id=?').run(String(b.final).slice(0,5000),String(b.reason).slice(0,5000),row.id);return {}}
  fail(400,'입력 내용을 확인하세요.');
 }
-const assets=new Set(['index.html','main.css','app.js',...['45434','437984','435882'].map(i=>'art/'+i+'.jpg')]);
+const assets=new Set(['index.html','main.css','app.js','art/intro-chair.jpg','art/paper.png','fonts/reading.woff2','fonts/LICENSE.txt',...['45434','437984','435882'].map(i=>'art/'+i+'.jpg')]);
 http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://localhost');
  if(url.pathname.startsWith('/api/')){
@@ -89,7 +89,7 @@ http.createServer(async(req,res)=>{try{
  res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}).end(JSON.stringify(result));return;
  }
  const p=url.pathname.slice(1)||'index.html';if(!assets.has(p))fail(404,'페이지가 없습니다.');
- res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.jpg':'image/jpeg'})[extname(p)]);res.end(readFileSync(resolve(root,'public',p)));
+ res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'})[extname(p)]);res.end(readFileSync(resolve(root,'public',p)));
 }catch(e){res.writeHead(e.status||500,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify({error:e.status?e.message:'처리하지 못했습니다. 다시 시도하세요.'}))}
 }).listen(Number(process.env.PORT||4287),process.env.HOST||'127.0.0.1',()=>console.log('시선의 미술관 · port '+(process.env.PORT||4287)));
 

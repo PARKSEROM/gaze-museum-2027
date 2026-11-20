@@ -22,3 +22,5 @@ Node 22.13 이상에서 `npm start`. 주소는 http://127.0.0.1:4287 이다. 개
 - [빈센트 반 고흐, 요람을 흔드는 여인](https://www.metmuseum.org/art/collection/search/437984)
 - [폴 세잔, 사과와 앵초 화분이 있는 정물](https://www.metmuseum.org/art/collection/search/435882)
 
+
+도입용 빈 의자 사진: [Pexels 사진 116910](https://www.pexels.com/photo/116910/), Pexels License. 본문 서체: Pretendard v1.3.9, SIL Open Font License (public/fonts/LICENSE.txt). 종이 바탕은 이 프로젝트에서 생성했다.
