@@ -9,7 +9,7 @@ const prompts=['처음 눈길이 머문 곳은 어디였나요? 어떤 느낌이
 const initialWorks=originals.map((a,i)=>({...a,image:'art/'+a.id+'.jpg',source:'https://www.metmuseum.org/art/collection/search/'+a.id,questions:prompts.join('\n'),helpers:[
  '2 | 크기 비교하기 | 앞쪽 파도와 멀리 있는 산의 크기를 비교해 보세요.\n2 | 선 따라가기 | '+originals[0].q,
  '2 | 색과 무늬 | '+originals[1].q+'\n2 | 시선의 방향 | 손에서 줄을 따라갈 때 눈은 어디로 향하나요?',
- '2 | 관점 고르기 | 화면에서 스스로 설명하고 싶은 관계 하나를 고르세요.'
+ '2 | 색 살펴보기 | 사과 하나를 골라 보세요. 밝은 쪽과 어두운 쪽은 각각 무슨 색으로 보이나요?\n2 | 모양 따라가기 | 잎이나 사과 하나를 골라 가장자리를 눈으로 따라가 보세요. 어떤 모양이 보이나요?\n2 | 놓인 자리 보기 | 물건 두 개를 골라 보세요. 서로 닿아 있나요, 떨어져 있나요?'
  ][i],example:a.example||''}));
 let works=initialWorks.slice(),catalogRoom='';
 async function catalog(room){
