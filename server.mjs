@@ -14,6 +14,11 @@ db.exec(`PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,room TEXT NOT NULL,student TEXT NOT NULL,work INTEGER NOT NULL,draft TEXT NOT NULL DEFAULT '{}',first TEXT,final TEXT,reason TEXT,feedback TEXT DEFAULT '',hidden INTEGER DEFAULT 0,UNIQUE(room,student,work));`);
 db.exec('CREATE TABLE IF NOT EXISTS exhibitions(room TEXT, work INTEGER, settings TEXT NOT NULL, PRIMARY KEY(room,work))');
+db.exec("CREATE TABLE IF NOT EXISTS discoveries(note_id INTEGER PRIMARY KEY, observation TEXT NOT NULL, sources TEXT NOT NULL)");
+function peerRecord(r){
+ const draft=JSON.parse(r.draft),p=draft.pin;
+ return {id:r.id,first:r.first,evidence:draft.evidence||'',pin:p&&[p.x,p.y].every(n=>Number.isFinite(n)&&n>=0&&n<=100)?p:null};
+}
 const hash=s=>createHash('sha256').update(String(s)).digest();
 function fail(status,message){throw Object.assign(new Error(message),{status})}
 function api(path,b){
@@ -41,7 +46,7 @@ function api(path,b){
    if(used&&JSON.stringify(clean)!==prev?.settings)fail(409,'이 작품의 활동 기록이 있습니다. 새 수업에서 변경하면 기존 글을 보존할 수 있습니다.');
    db.prepare('INSERT INTO exhibitions VALUES(?,?,?) ON CONFLICT(room,work) DO UPDATE SET settings=excluded.settings').run(room,work,JSON.stringify(clean));return {};
  }
- if(path==='teacher/list')return db.prepare('SELECT id,substr(student,1,8) AS alias,work,draft,first,final,reason,feedback,hidden FROM notes WHERE room=? ORDER BY student,work').all(room);
+ if(path==='teacher/list')return db.prepare('SELECT observation AS discovery,sources,id,substr(student,1,8) AS alias,work,draft,first,final,reason,feedback,hidden FROM notes LEFT JOIN discoveries ON note_id=id WHERE room=? ORDER BY student,work').all(room);
  if(path==='teacher/respond'){const update=db.prepare('UPDATE notes SET feedback=?, hidden=? WHERE id=? AND room=?').run(String(b.feedback||'').slice(0,1500),Number(!!b.hidden),Number(b.id),room);if(!update.changes)fail(404,'기록을 찾을 수 없습니다.');return {}}
  if(!/^[a-f0-9-]{36}$/.test(b.token||''))fail(400,'학습자 연결 정보를 확인하세요.');
  const student=hash(b.token).toString('hex'),work=Number(b.work);
@@ -50,8 +55,20 @@ function api(path,b){
  if(path==='open')db.prepare('INSERT OR IGNORE INTO notes(room,student,work) VALUES(?,?,?)').run(...args);
  const row=db.prepare('SELECT * FROM notes WHERE room=? AND student=? AND work=?').get(...args);
  if(!row)fail(404,'먼저 전시실에 연결하세요.');
- if(path==='open')return {draft:JSON.parse(row.draft),first:row.first,final:row.final,reason:row.reason,feedback:row.feedback};
- if(path==='wall'){if(!row.first)fail(403,'첫 비평을 먼저 제출하세요.');return db.prepare('SELECT id,first,draft FROM notes WHERE room=? AND student<>? AND work=? AND first IS NOT NULL AND hidden=0 ORDER BY id').all(...args).map(r=>({id:r.id,first:r.first,evidence:JSON.parse(r.draft).evidence||''}))}
+ if(path==='open')return {...db.prepare('SELECT observation AS discovery,sources FROM discoveries WHERE note_id=?').get(row.id),draft:JSON.parse(row.draft),first:row.first,final:row.final,reason:row.reason,feedback:row.feedback};
+ if(path==='wall'){if(!row.first)fail(403,'첫 비평을 먼저 제출하세요.');return db.prepare('SELECT id,first,draft FROM notes WHERE room=? AND student<>? AND work=? AND first IS NOT NULL AND hidden=0 ORDER BY id').all(...args).map(peerRecord)}
+ if(path==='discovery'){
+   if(!row.first)fail(403,'내 비평을 먼저 완성하세요.');
+   if(typeof b.text!=='string'||!b.text.trim()||b.text.length>3500||!Array.isArray(b.refs)||b.refs.length>100)fail(400,'기록을 확인하세요.');
+   const find=db.prepare('SELECT id,first,draft FROM notes WHERE id=? AND room=? AND work=? AND student<>? AND first IS NOT NULL AND hidden=0');
+   const sources=[...new Set(b.refs)].map(id=>{
+     const peer=Number.isSafeInteger(id)&&find.get(id,room,work,student);
+     if(!peer)fail(409,'친구 글의 공개 상태가 바뀌었습니다. 참고 선택을 해제하고 다시 저장하세요.');
+     return peerRecord(peer);
+   });
+   db.prepare('INSERT INTO discoveries VALUES(?,?,?) ON CONFLICT(note_id) DO UPDATE SET observation=excluded.observation,sources=excluded.sources').run(row.id,b.text.trim(),JSON.stringify(sources));return {};
+ }
+
  if(path==='draft'||path==='first'){
  if(row.first)fail(409,'제출한 첫 비평은 보존됩니다.');
  const d=b.draft;if(!d||typeof d!=='object'||JSON.stringify(d).length>25000)fail(400,'기록을 확인하세요.');

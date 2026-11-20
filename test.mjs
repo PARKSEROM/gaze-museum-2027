@@ -26,6 +26,10 @@ try{
  assert.equal(rows[0].first,'시각적 근거를 연결한 글' );
  assert.equal((await post('teacher/edit',{room,key,work:1,entry:{...edited,name:'다른 작품'}}))[0],409);
  const peer=(await post('wall',a))[1][0];
+ const original=(await post('open',a))[1].first;
+ assert.equal((await post('discovery',{...a,text:'배 안의 사람도 보였다.',refs:[peer.id]}))[0],200);
+ const saved=(await post('open',a))[1];assert.equal(saved.first,original);assert.equal(saved.discovery,'배 안의 사람도 보였다.');assert.equal(JSON.parse(saved.sources)[0].id,peer.id);
+ assert.equal((await post('discovery',{...a,text:'다른 작품',refs:[-1]}))[0],409);
  assert.equal((await post('teacher/respond',{room,key,id:peer.id,feedback:'관계를 설명해 보세요.',hidden:true}))[0],200);
  assert.equal((await post('wall',a))[1].length,0);assert.ok((await post('open',b))[1].feedback);
  assert.equal((await post('teacher/list',{room,key:'x'}))[0],403);
