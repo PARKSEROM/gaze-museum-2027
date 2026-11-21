@@ -1,3 +1,10 @@
+function newStudentToken(){
+ const bytes=crypto.getRandomValues(new Uint8Array(16));
+ bytes[6]=(bytes[6]&15)|64;
+ bytes[8]=(bytes[8]&63)|128;
+ const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+ return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+}
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const originals=[
@@ -5,7 +12,8 @@ const originals=[
  {id:437984,name:'요람을 흔드는 여인',artist:'빈센트 반 고흐',date:'1889년',alt:'꽃무늬 배경 앞에 앉은 여인이 두 손으로 줄을 잡고 있다.',mode:'필요한 도움 고르기',ctx:'작품의 원제 La Berceuse는 요람을 흔드는 사람을 가리킵니다. 제목을 알고 나서 손과 줄이 어떻게 읽히는지 살펴보세요.',q:'배경의 반복되는 무늬와 인물 옷의 넓은 색면을 비교해 보세요. 어디에서 시선이 멈추나요?'},
  {id:435882,name:'사과와 앵초 화분이 있는 정물',artist:'폴 세잔',date:'약 1890년',alt:'탁자 위 사과들과 앵초 화분을 그린 정물화.',mode:'스스로 비평 구성하기',ctx:'사람과 사건이 등장하지 않는 정물화입니다. 제목은 사과와 화분을 함께 언급합니다. 화면에서 둘의 비중도 같다고 느껴지나요?'}
 ];
-const prompts=['처음 눈길이 머문 곳은 어디였나요? 어떤 느낌이 들었나요?','그림에서 눈길이 간 한 곳을 짚어 보세요. 그곳에는 무엇이 보이나요?','작품 이야기를 읽고 그림을 다시 보세요. 아까보다 더 눈여겨보게 된 부분이 있나요?','아까 네가 짚은 부분을 다시 보세요. 그 부분 때문에 작품이 어떻게 느껴졌나요?','친구는 어디에서 어떤 근거를 찾았나요?','친구 글을 읽고 작품을 다시 보세요. 새로 눈에 들어온 부분이 있나요? 처음과 같다면 친구와 내가 살펴본 부분을 비교해 보세요.'];
+const firstFeeling='작품을 보고 처음 어떤 느낌이 들었나요? 떠오른 말을 자유롭게 써 보세요.';
+const prompts=[firstFeeling,'그림에서 눈길이 간 한 곳을 짚어 보세요. 그곳에는 무엇이 보이나요?','작품 이야기를 읽고 그림을 다시 보세요. 아까보다 더 눈여겨보게 된 부분이 있나요?','아까 네가 짚은 부분을 다시 보세요. 그 부분 때문에 작품이 어떻게 느껴졌나요?','친구는 어디에서 어떤 근거를 찾았나요?','친구 글을 읽고 작품을 다시 보세요. 새로 눈에 들어온 부분이 있나요? 처음과 같다면 친구와 내가 살펴본 부분을 비교해 보세요.'];
 const initialWorks=originals.map((a,i)=>({...a,image:'art/'+a.id+'.jpg',source:'https://www.metmuseum.org/art/collection/search/'+a.id,questions:prompts.join('\n'),helpers:[
  '2 | 크기 비교하기 | 앞쪽 파도와 멀리 있는 산의 크기를 비교해 보세요.\n2 | 선 따라가기 | '+originals[0].q,
  '2 | 색과 무늬 | '+originals[1].q+'\n2 | 시선의 방향 | 손에서 줄을 따라갈 때 눈은 어디로 향하나요?',
@@ -19,7 +27,7 @@ async function catalog(room){
 }
 const question=()=>works[w].questions.split('\n')[step];
 function helpers(a){
- return a.helpers.split('\n').map(l=>l.split('|').map(v=>v.trim())).filter(([n,t,q])=>Number(n)===step+1&&t&&q).map(([,t,q])=>'<details data-hint="'+esc(t)+'"><summary>'+esc(t)+'</summary><p>'+esc(q)+'</p></details>').join('');
+ return a.helpers.split('\n').map(l=>l.split('|').map(v=>v.trim())).filter(([n,t,q])=>(Number(n)===step+1||(step===1&&Number(n)===1))&&t&&q).map(([,t,q])=>'<details data-hint="'+esc(t)+'"><summary>'+esc(t)+'</summary><p>'+esc(q)+'</p></details>').join('');
 }
 const steps=['첫 대면','근거와 조형','맥락과 해석','첫 비평','우리 반이 본 곳','다시 보고 발견한 점'];
 const status=t=>$('status').textContent=t;
@@ -29,7 +37,7 @@ const cacheKey=()=>['gaze',session.room||'solo',w].join('.');
 const saveLocal=()=>{try{localStorage.setItem(cacheKey(),JSON.stringify(d));return true}catch{status('이 기기에 저장할 수 없습니다. 입력한 글을 복사해 두세요.');return false}};
 async function api(action,body){const r=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let value;try{value=await r.json()}catch{throw Error('수업 서버에 연결하지 못했습니다.')}if(!r.ok)throw Error(value.error||'저장하지 못했습니다.');return value}
 const params=()=>({...session,work:w+1});
-const payload=()=>Object.fromEntries(['impression','evidence','analysis','interpretation','context','judgment','first','pin','hints'].map(k=>[k,d[k]]));
+const payload=()=>Object.fromEntries(['impression','evidence','analysis','interpretation','context','judgment','first','pin','openingPin','hints'].map(k=>[k,d[k]]));
 function flush(){
  clearTimeout(timer);
  if(!session.room||d.locked||!inRoom)return pending;timer=0;
@@ -45,8 +53,8 @@ $('close').onclick=()=>$('dialog').close();
 function home(){
  $('enter').hidden=true;
  const a=works[0];
- $('app').innerHTML='<section class="hero"><div><small class="subject">중학교 미술 · 감상과 비평</small><h1>시선의<br>미술관</h1><p>한 작품 앞에 머물며, 내 시선이 닿은 이유를 찾아보세요.</p><div class="actions"><button id="classEntry" class="primary">'+(session.room?'수업 이어가기':'수업 코드로 입장')+'</button><button id="solo">자유 관람</button></div></div><figure><img class="exhibit" src="'+esc(a.image)+'" alt="'+esc(a.alt)+'"><figcaption>'+esc(a.name)+' · '+esc(a.artist)+'</figcaption></figure></section><h2>전시 안내</h2><section class="directory">'+works.map((art,i)=>{
-   const hook=['파도와 배를 번갈아 보면 무엇이 눈에 들어오나요?','손에 들린 줄은 어디로 이어질까요?','친구에게 어디부터 보여 주고 싶나요?'];const label='<small>'+esc(art.image===('art/'+art.id+'.jpg')?hook[i]:art.questions.split('\n')[0])+'</small><strong>'+esc(art.name)+'</strong>';
+ $('app').innerHTML='<section class="hero"><div><small class="subject">중학교 미술 · 감상과 비평</small><h1>시선의<br>미술관</h1><div class="actions"><button id="classEntry" class="primary">'+(session.room?'수업 이어가기':'수업 코드로 입장')+'</button><button id="solo">자유 관람</button></div></div><figure><div class="entry-frame"><img class="exhibit" src="'+esc(a.image)+'" alt="'+esc(a.alt)+'"></div><figcaption>'+esc(a.name)+' · '+esc(a.artist)+'</figcaption></figure></section><h2>전시 안내</h2><section class="directory">'+works.map((art,i)=>{
+   const label='<strong>'+esc(art.name)+'</strong><small>'+esc(art.artist)+'</small>';
    if(session.room)return '<a href="#room-'+(i+1)+'">'+label+'<span aria-hidden="true">→</span></a>';
    return '<div class="exhibition-note">'+label+'</div>';
  }).join('')+'</section>';
@@ -88,8 +96,19 @@ async function compareNotes(){
 }
 function panel(){
  const a=works[w], q=esc(question()),help=helpers(a);
- if(step===0)return field('impression',q)+help;
- if(step===1)return (d.impression?'<p class="recall">내 첫 느낌 · '+esc(d.impression)+'</p>':'')+field('evidence',q)+help+(a.example?'<details data-hint="관찰에서 분석으로"><summary>관찰에서 분석으로 · 예시</summary><p>'+esc(a.example)+'</p></details>':'')+(d.analysis?'<p>이전에 쓴 분석 · '+esc(d.analysis)+'</p>':'')+field('interpretation','그 부분을 보니 어떤 생각이 들었나요? 그렇게 생각한 이유도 써 보세요.')+'<details><summary>첫 문장이 안 떠올라요</summary>나는 ___처럼 보였어요. 그림에서 ___을 보았기 때문이에요.</details>';
+ if(step===0)return field('impression',firstFeeling)+(d.locked?'':'<button id="pin">눈길이 간 곳 짚기 · 선택</button>');
+ const opening=a.questions.split('\n')[0];
+ const extra=opening&&opening!==firstFeeling&&opening!=='처음 눈길이 머문 곳은 어디였나요? 어떤 느낌이 들었나요?'?'<details><summary>작품을 더 살펴보기</summary><p>'+esc(opening)+'</p></details>':'';
+ if(step===1){
+   const original=d.openingPin===undefined?d.pin:d.openingPin;
+   const title=d.openingPin===undefined&&original?'내 첫 느낌과 저장된 표시':'첫 대면에서 남긴 기록';
+   const recall=noteCard(title,{pin:original},d.impression);
+   const optional=help+extra+(a.questions.split('\n')[1]!==prompts[1]?'<p>'+q+'</p>':'')+(a.example?'<p>'+esc(a.example)+'</p>':'');
+   return recall+field('evidence','그림에서 무엇을 보고 그렇게 느꼈나요? 눈에 들어온 모습을 적어 보세요.')+
+     (optional?'<details><summary>막히면 작품별 질문 보기</summary>'+optional+'</details>':'')+
+     (d.analysis?'<p>이전에 쓴 분석 · '+esc(d.analysis)+'</p>':'')+
+     field('interpretation','방금 적은 모습이 내 느낌과 어떻게 이어지나요? 한 문장으로 써 보세요.');
+ }
  if(step===2)return concepts(a)+'<p class="recall">맥락을 읽기 전 내 해석 · '+esc(d.interpretation||'기록 없음')+'</p><details data-hint="맥락 자료"><summary>작품의 맥락 읽기</summary><p>'+esc(a.ctx)+'</p><a target="_blank" rel="noopener" href="'+esc(a.source)+'">작품 출처 ↗</a></details>'+field('context',q)+help;
  if(step===3)return noteCard('내가 짚은 곳과 메모',d,d.interpretation)+'<details><summary>다른 메모 보기</summary><p class="preserve">'+esc([d.impression,d.evidence,d.analysis,d.interpretation,d.context,d.judgment].filter(Boolean).join('\n'))+'</p></details>'+field('first',q+'<small class="writing-tip">위 메모를 골라, 친구에게 그림을 소개하듯 이어 써 보세요.</small>',6)+help+(d.locked?'<p>첫 비평을 보존했습니다.</p>':'<button class="primary" id="submit">첫 비평 확정하기</button>');
  if(step===4)return '<p>'+q+'</p>'+help+'<details><summary>내 첫 비평과 나란히 읽기</summary><p class="preserve">'+esc(d.first)+'</p></details><div id="wall" class="wall"></div>'+(session.room?'<button id="refresh">새 감상 확인</button>':'<p>자유 관람 중입니다. 수업 코드로 연결하면 친구들의 감상을 읽을 수 있습니다.</p>');
@@ -110,10 +129,10 @@ async function loadWall(){
  const rows=await api('wall',params());if(target!==$('wall'))return;
  document.querySelectorAll('.unmarked').forEach(el=>el.remove());
  canvas.querySelectorAll('.spot,.peer-pin').forEach(el=>el.remove());
- const {groups,unmarked}=groupPins(rows);
+ const {groups,unmarked}=groupPins(rows);if(matchMedia('(max-width:720px)').matches)canvas.after(target);
  function show(list){
    canvas.querySelectorAll('.peer-pin').forEach(el=>el.remove());
-   target.innerHTML=list.map(r=>'<article><strong>관찰한 부분</strong><p>'+esc(r.evidence)+'</p><strong>친구의 비평</strong><p>'+esc(r.first)+'</p><label><input type="checkbox" data-ref="'+r.id+'" '+((d.refs||[]).includes(r.id)?'checked':'')+'> 이 글 참고하기</label></article>').join('');
+   target.classList.add('reading');target.scrollTop=0;target.innerHTML=list.map(r=>'<article>'+(r.pin?noteCard('친구가 짚은 곳',{pin:r.pin},''):'')+'<strong>관찰한 부분</strong><p>'+esc(r.evidence)+'</p><strong>친구의 비평</strong><p>'+esc(r.first)+'</p><label><input type="checkbox" data-ref="'+r.id+'" '+((d.refs||[]).includes(r.id)?'checked':'')+'> 이 글 참고하기</label></article>').join('');
    for(const r of list){if(!r.pin)continue;const mark=document.createElement('i');mark.className='peer-pin';mark.style.left=r.pin.x+'%';mark.style.top=r.pin.y+'%';canvas.append(mark)}
    target.querySelectorAll('[data-ref]').forEach(input=>input.onchange=()=>{
       const refs=new Set(d.refs||[]);if(input.checked)refs.add(Number(input.dataset.ref));else refs.delete(Number(input.dataset.ref));d.refs=[...refs];d.done=false;saveLocal();
@@ -129,11 +148,11 @@ async function loadWall(){
 function render(){
  $('enter').hidden=false;
  $('enter').textContent=session.room?'수업 변경':'수업 코드로 입장';
- const a=works[w]; $('app').innerHTML='<p><a href="#home">전시 목록</a> / '+esc(a.mode)+'</p><h2>'+esc(a.name)+'</h2><div class="room"><div class="art"><div class="canvas" id="canvas"><img class="exhibit" src="'+esc(a.image)+'" alt="'+esc(a.alt)+'">'+(d.pin&&step!==4?'<span class="pin" style="left:'+Number(d.pin.x)+'%;top:'+Number(d.pin.y)+'%"></span>':'')+'</div><p class="caption">'+esc(a.artist)+' · '+esc(a.date)+'</p><div class="actions"><button id="zoom" aria-label="작품 확대">확대</button>'+(step===1&&!d.locked?'<button id="pin">'+(pinMode?'표시할 위치를 누르세요':'근거 위치 표시')+'</button>':'')+'</div></div><div><details class="progress" open><summary>감상 순서 · ' + (step+1) + '/6</summary><div class="steps">'+steps.map((s,i)=>'<button data-step="'+i+'" '+(i===step?'aria-current="step"':'')+' '+(i>3&&!d.locked?'disabled':'')+'>'+s+'</button>').join('')+'</div></details><h2>'+steps[step]+'</h2>'+panel()+'<div class="actions"><button id="method">비평 길잡이</button>'+(step<3||step===4||step===3&&d.locked?'<button id="next">다음 단계 →</button>':'')+(step===5&&d.done?'<a class="btn" href="'+(w<2?'#room-'+(w+2):'#home')+'">'+(w<2?'다음 전시실':'전시 목록')+' →</a>':'')+'</div></div></div>';
+ const a=works[w]; $('app').innerHTML='<p><a href="#home">전시 목록</a> / '+esc(a.mode)+'</p><h2>'+esc(a.name)+'</h2><div class="room"><div class="art"><div class="canvas" id="canvas"><img class="exhibit" src="'+esc(a.image)+'" alt="'+esc(a.alt)+'">'+(d.pin&&step!==4?'<span class="pin" style="left:'+Number(d.pin.x)+'%;top:'+Number(d.pin.y)+'%"></span>':'')+'</div><p class="caption">'+esc(a.artist)+' · '+esc(a.date)+'</p><div class="actions"><button id="zoom" aria-label="작품 확대">확대</button>'+(step===1&&!d.locked?'<button id="pin">'+(d.pin?'위치 다시 고르기':'작품에서 위치 고르기')+'</button>':'')+'</div></div><div><details class="progress" open><summary>감상 순서 · ' + (step+1) + '/6</summary><div class="steps">'+steps.map((s,i)=>'<button data-step="'+i+'" '+(i===step?'aria-current="step"':'')+' '+(i>3&&!d.locked?'disabled':'')+'>'+s+'</button>').join('')+'</div></details><h2>'+steps[step]+'</h2>'+panel()+'<div class="actions"><button id="method">비평 길잡이</button>'+(step<3||step===4||step===3&&d.locked?'<button id="next">다음 단계 →</button>':'')+(step===5&&d.done?'<a class="btn" href="'+(w<2?'#room-'+(w+2):'#home')+'">'+(w<2?'다음 전시실':'전시 목록')+' →</a>':'')+'</div></div></div>';
  $('method').onclick=theory; document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>advance(Number(b.dataset.step)));if($('next'))$('next').onclick=()=>advance(step+1);
  $('zoom').onclick=()=>modal('<img class="exhibit" src="'+esc(a.image)+'" alt="'+esc(a.alt)+'">');
- if($('pin'))$('pin').onclick=()=>{pinMode=!pinMode;render()};
- $('canvas').onclick=e=>{if(!pinMode)return;const rect=$('canvas').getBoundingClientRect();d.pin={x:100*(e.clientX-rect.left)/rect.width,y:100*(e.clientY-rect.top)/rect.height};pinMode=false;changed();render()};
+ if($('pin'))$('pin').onclick=()=>{pinMode=true;$('canvas').scrollIntoView({block:'center'})};
+ $('canvas').onclick=e=>{if(step>1||d.locked)return;const rect=$('canvas').getBoundingClientRect();if(step===1&&d.openingPin===undefined)d.openingPin=d.pin||null;d.pin={x:100*(e.clientX-rect.left)/rect.width,y:100*(e.clientY-rect.top)/rect.height};if(step===0)d.openingPin={...d.pin};pinMode=false;changed();render()};
  document.querySelectorAll('textarea').forEach(t=>t.oninput=()=>{d[t.id]=t.value;if(t.id==='discovery')d.done=false;changed()});
  document.querySelectorAll('[data-hint]').forEach(h=>h.ontoggle=()=>{if(h.open&&!d.locked){d.hints=[...new Set([...(d.hints||[]),h.dataset.hint])];changed()}});
  if($('refresh'))$('refresh').onclick=loadWall;if(step===4)loadWall();
@@ -159,7 +178,7 @@ async function route(){
  if(session.room){try{const state=await api('open',params());if(id!==routeId)return;d={...state.draft,...d,feedback:state.feedback};if(state.first){Object.assign(d,state.draft,{first:state.first,locked:true});d.final??=state.final;d.reason??=state.reason;d.discovery??=state.discovery;d.refs??=JSON.parse(state.sources||'[]').map(peer=>peer.id);d.done=!!d.discovery&&!!(d.done??state.discovery)}else{d.locked=false;step=Math.min(step,3)}}catch(e){if(id!==routeId)return;status(e.message)}}
  const introKey='gaze.intro.'+(session.room||'solo');const draw=()=>{render();if(!get(introKey)){theory();localStorage.setItem(introKey,'true')}};if(document.startViewTransition&&document.querySelector('.hero')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.startViewTransition(draw)}else draw();
 }
-$('enter').onclick=()=>{modal('<h2>수업 연결</h2><p>교사가 안내한 수업 코드를 입력하세요. 개인 관람과 수업 기록은 따로 보관합니다.</p><form id="roomForm"><label for="code">수업 코드</label><input id="code" required><button>연결</button></form><p id="notice"></p>');$('roomForm').onsubmit=async e=>{e.preventDefault();try{await flush();const room=$('code').value.trim().toUpperCase(),token=get('gaze.token.'+room)||crypto.randomUUID();await api('open',{room,token,work:w+1});session={room,token};localStorage.setItem('gaze.token.'+room,JSON.stringify(token));localStorage.setItem('gaze.room',JSON.stringify(session));$('dialog').close();if(location.hash!=='#home')location.hash='home';else await route();status('수업에 연결했습니다.')}catch(err){$('notice').textContent=err.message}}};
+$('enter').onclick=()=>{modal('<h2>수업 연결</h2><p>교사가 안내한 수업 코드를 입력하세요. 개인 관람과 수업 기록은 따로 보관합니다.</p><form id="roomForm"><label for="code">수업 코드</label><input id="code" required><button>연결</button></form><p id="notice"></p>');$('roomForm').onsubmit=async e=>{e.preventDefault();try{await flush();const room=$('code').value.trim().toUpperCase(),token=get('gaze.token.'+room)||newStudentToken();await api('open',{room,token,work:w+1});session={room,token};localStorage.setItem('gaze.token.'+room,JSON.stringify(token));localStorage.setItem('gaze.room',JSON.stringify(session));$('dialog').close();if(location.hash!=='#home')location.hash='home';else await route();status('수업에 연결했습니다.')}catch(err){$('notice').textContent=err.message}}};
 function teacher(){
  modal('<h2>교사 공간</h2><label for="key">교사 열쇠</label><input id="key" type="password"><label for="code">수업 코드</label><input id="code"><div class="actions"><button id="newRoom">수업 만들기</button><button id="edit">작품·질문 편집</button><button id="list">기록 열람</button></div><p id="notice"></p><div id="records"></div>');$('key').value=teacherKey;$('code').value=teacherRoom;
  const auth=()=>({key:teacherKey=$('key').value,room:teacherRoom=$('code').value.trim().toUpperCase()});

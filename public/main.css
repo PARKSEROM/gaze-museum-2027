@@ -9,3 +9,21 @@ body{background:#f9f7f1 url("art/paper.png");font-family:GalleryReading,"Apple S
 .hero h1,.room h2,.brand{font-family:Batang,"AppleMyungjo",Georgia,serif}.subject,figcaption,.directory small,.progress summary{font-family:inherit}
 .room label{font-weight:600;font-size:1.08rem}.writing-tip{display:block;font-weight:normal;color:#4c5c53;margin:4px 0 10px}.study-photo{margin:0}.study-photo img{display:block;width:100%;border-radius:2px}.study-photo figcaption{margin-top:3px}
 .note-card{display:grid;grid-template-columns:minmax(72px,27%) minmax(0,1fr);gap:14px;align-items:start;background:#fffdf8;border:1px solid #d7d3c5;padding:12px;margin:10px 0}.note-card h3{margin:0;color:#405045;font:600 15px/1.5 GalleryReading,sans-serif}.note-card p{white-space:pre-wrap;margin:5px 0 0}.note-card .note-comment{border-top:1px solid #e4e1d7;padding-top:6px}.note-picture{position:relative;line-height:0}.note-picture img{display:block;width:100%;height:auto}.note-point{position:absolute;width:12px;height:12px;transform:translate(-50%,-50%);border:2px solid white;background:#b63e24;border-radius:50%;box-shadow:0 0 0 1px #542e20}
+
+.entry-frame{overflow:hidden}
+.entry-frame img{animation:enter-art 1.4s ease-out both;transform-origin:48% 48%}
+@keyframes enter-art{from{transform:scale(1.36)}to{transform:scale(1)}}
+.pick-help{flex-basis:100%;margin:0}
+.detail-study{display:flex;align-items:center;gap:1rem;margin:1rem 0}
+.detail-study span{width:84px;height:84px;background-size:400% 400%;border-radius:3px}
+.pin,.note-point,.spot[aria-pressed=true],.steps [aria-current=step]{background:#26476a;color:white}
+.spot{min-width:44px;min-height:44px;color:#26476a;border:1px solid #26476a}
+@media(max-width:720px){
+.hero figure{grid-row:1}.hero figure img{margin:0;max-height:32svh;object-fit:cover}
+.art:has(.spot) .canvas img{max-height:37svh}
+.art .wall{background:#fffdf8;border-top:1px solid #c6bfb3;padding:.65rem;line-height:1.55}
+.art .wall.reading{overflow:auto;max-height:32svh;animation:read-up .22s ease-out}
+.art .wall article{margin:0 0 .65rem}
+}
+@keyframes read-up{from{transform:translateY(7px);opacity:.65}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.entry-frame img,.art .wall.reading{animation:none}}
