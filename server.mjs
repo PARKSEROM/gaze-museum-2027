@@ -17,7 +17,8 @@ db.exec('CREATE TABLE IF NOT EXISTS exhibitions(room TEXT, work INTEGER, setting
 db.exec("CREATE TABLE IF NOT EXISTS discoveries(note_id INTEGER PRIMARY KEY, observation TEXT NOT NULL, sources TEXT NOT NULL)");
 function peerRecord(r){
  const draft=JSON.parse(r.draft),p=draft.pin;
- return {id:r.id,first:r.first,evidence:draft.evidence||'',pin:p&&[p.x,p.y].every(n=>Number.isFinite(n)&&n>=0&&n<=100)?p:null};
+ const shared=draft.shareQuestion===true&&draft.curious?{curious:draft.curious,finding:draft.finding,citation:draft.citation}:{};
+ return {...shared,id:r.id,first:r.first,evidence:draft.evidence||'',pin:p&&[p.x,p.y].every(n=>Number.isFinite(n)&&n>=0&&n<=100)?p:null};
 }
 const hash=s=>createHash('sha256').update(String(s)).digest();
 function fail(status,message){throw Object.assign(new Error(message),{status})}
@@ -37,7 +38,7 @@ function api(path,b){
    }
    if(!clean.name||!clean.artist||!clean.alt||!clean.ctx||clean.questions.split('\n').length!==6||clean.questions.split('\n').some(q=>!q.trim()))fail(400,'작품 정보와 단계별 질문 여섯 개를 작성하세요.');
    for(const [key,val] of [['image',clean.image],['source',clean.source]]){
-     if(key==='image'&&/^art\/(45434|437984|435882)\.jpg$/.test(val))continue;
+     if(key==='image'&&/^art\/(45434|437984|435882|79802|267530)\.jpg$/.test(val))continue;
      let url;try{url=new URL(val)}catch{fail(400,'이미지와 출처에는 HTTPS 주소를 입력하세요.')}
      if(url.protocol!=='https:')fail(400,'HTTPS 주소를 입력하세요.');
    }
@@ -78,7 +79,7 @@ function api(path,b){
  if(path==='final'&&row.first&&String(b.final||'').trim()&&String(b.reason||'').trim()){db.prepare('UPDATE notes SET final=?,reason=? WHERE id=?').run(String(b.final).slice(0,5000),String(b.reason).slice(0,5000),row.id);return {}}
  fail(400,'입력 내용을 확인하세요.');
 }
-const assets=new Set(['index.html','main.css','app.js','art/intro-chair.jpg','art/paper.png','fonts/reading.woff2','fonts/LICENSE.txt',...['45434','437984','435882'].map(i=>'art/'+i+'.jpg')]);
+const assets=new Set(['index.html','main.css','app.js','art/intro-chair.jpg','art/paper.png','fonts/reading.woff2','fonts/LICENSE.txt',...['79802','267530','45434','437984','435882'].map(i=>'art/'+i+'.jpg')]);
 http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://localhost');
  if(url.pathname.startsWith('/api/')){
