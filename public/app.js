@@ -90,7 +90,7 @@ function home(){
  $('solo').onclick=async()=>{session={room:'',token:''};localStorage.removeItem('gaze.room');await catalog('');location.hash='room-1'};
 }
 function theory(){
- modal('<h2>같은 사진을 보고도 왜 다르게 느낄까?</h2><figure class="study-photo"><img src="art/intro-chair.jpg" alt="초록 잔디 한가운데 놓인 낡은 나무 의자 한 개"><figcaption>사진 · Pexels</figcaption></figure><p>어디에 먼저 눈길이 갔나요? 손으로 그곳을 짚어 보세요.</p><details><summary>두 학생의 말 읽기</summary><blockquote>“등받이 나무가 햇빛을 받아서 따뜻해 보여. 잠깐 앉아 쉬고 싶어.”</blockquote><blockquote>“넓은 잔디밭에 의자가 하나만 남아 있어서 조금 쓸쓸해 보여.”</blockquote><p>같은 의자 사진인데 왜 느낌이 달랐을까요? 두 친구가 눈여겨본 곳을 사진에서 찾아보세요.</p><details class="chair-comparison"><summary>두 친구가 본 곳 비교하기</summary><div class="chair-pair"><section><button type="button" data-chair="near">등받이 가까이 보기</button><h3>햇빛이 닿은 등받이</h3><p>첫 번째 친구는 나무에 비친 빛을 보고 따뜻함을 느꼈어요. 그래서 잠깐 앉아 쉬고 싶었대요.</p></section><section><button type="button" data-chair="wide">사진 전체 보기</button><h3>넓은 잔디밭에 놓인 의자 하나</h3><p>두 번째 친구는 의자 주위의 빈 공간을 보고 쓸쓸함을 느꼈어요.</p></section></div><p>둘 다 같은 의자를 봤지만, 마음에 남은 모습은 달랐어요.</p></details></details><details><summary>앤더슨의 비평 방법</summary><ol><li>반응 · 처음 느낌 말하기<details><summary>짧은 예 보기</summary><p>“왠지 조용하다.”</p></details></li><li>지각적 분석 · 눈길이 간 색이나 모양 살피기<details><summary>짧은 예 보기</summary><p>“의자보다 빈 잔디밭이 훨씬 넓다.”</p></details></li><li>개인적 해석 · 그 부분에서 떠오른 생각 말하기<details><summary>짧은 예 보기</summary><p>“누군가 오기를 기다리는 자리 같다.”</p></details></li><li>맥락 탐구 · 작품 이야기를 읽고 다시 보기<details><summary>짧은 예 보기</summary><p>“사진가는 왜 의자를 이 자리에 두었을까?”</p></details></li><li>종합 · 내 생각과 이유를 한 글로 쓰기<details><summary>짧은 예 보기</summary><p>“처음엔 쓸쓸해 보였는데, 지금은 편히 쉴 자리처럼도 보인다.”</p><small>처음 생각을 그대로 써도 좋아요.</small></details></li></ol></details><button id="continue">전시 작품 보기</button>');
+ modal('<h2>같은 사진을 보고도 왜 다르게 느낄까?</h2><figure class="study-photo"><img src="art/intro-chair.jpg" alt="초록 잔디 한가운데 놓인 낡은 나무 의자 한 개"><figcaption>사진 · Pexels</figcaption></figure><p>어디에 먼저 눈길이 갔나요? 손으로 그곳을 짚어 보세요.</p><details><summary>두 학생의 말 읽기</summary><blockquote>“등받이 나무가 햇빛을 받아서 따뜻해 보여. 잠깐 앉아 쉬고 싶어.”</blockquote><blockquote>“넓은 잔디밭에 의자가 하나만 남아 있어서 조금 쓸쓸해 보여.”</blockquote><p>같은 의자 사진인데 왜 느낌이 달랐을까요? 두 친구가 눈여겨본 곳을 사진에서 찾아보세요.</p><details class="chair-comparison"><summary>두 친구가 본 곳 비교하기</summary><div class="chair-pair"><section><button type="button" data-chair="near">등받이 가까이 보기</button><h3>햇빛이 닿은 등받이</h3><p>첫 번째 친구는 나무에 비친 빛을 보고 따뜻함을 느꼈어요. 그래서 잠깐 앉아 쉬고 싶었대요.</p></section><section><button type="button" data-chair="wide">사진 전체 보기</button><h3>넓은 잔디밭에 놓인 의자 하나</h3><p>두 번째 친구는 의자 주위의 빈 공간을 보고 쓸쓸함을 느꼈어요.</p></section></div><p>둘 다 같은 의자를 봤지만, 마음에 남은 모습은 달랐어요.</p></details></details><details class="anderson"><summary>앤더슨의 비평 방법</summary><ol><li><strong>첫 느낌 말하기</strong> <small>반응</small><p>작품을 처음 봤을 때 든 느낌을 떠올려요.</p><details><summary>짧은 예 보기</summary><p>“왠지 조용하다.”</p></details></li><li><strong>자세히 보기</strong> <small>지각적 분석</small><p>눈길이 간 색이나 모양을 살펴봐요.</p><details><summary>짧은 예 보기</summary><p>“의자보다 빈 잔디밭이 훨씬 넓다.”</p></details></li><li><strong>내 생각 말하기</strong> <small>개인적 해석</small><p>그 부분을 보며 어떤 생각이 들었는지 말해요.</p><details><summary>짧은 예 보기</summary><p>“누군가 오기를 기다리는 자리 같다.”</p></details></li><li><strong>작품 이야기 알아보기</strong> <small>맥락 탐구</small><p>작가와 작품에 관한 이야기를 읽고 다시 봐요.</p><details><summary>짧은 예 보기</summary><p>“사진가는 왜 의자를 이 자리에 두었을까?”</p></details></li><li><strong>내 비평 쓰기</strong> <small>종합</small><p>작품에서 본 모습과 내 생각을 이어서 써요.</p><details><summary>짧은 예 보기</summary><p>“처음엔 쓸쓸해 보였는데, 지금은 편히 쉴 자리처럼도 보인다.”</p><small>처음 생각을 그대로 써도 좋아요.</small></details></li></ol></details><button id="continue">감상으로 돌아가기</button>');
  const frame=$('box').querySelector('.study-photo');
  const picture=frame.querySelector('img');
  const viewport=document.createElement('div');
@@ -132,9 +132,10 @@ async function compareNotes(){
    if(selected.length<ids.size)target.insertAdjacentHTML('beforeend','<p>현재 공개된 친구 글만 볼 수 있어요.</p>');
  }catch(err){target.textContent=err.message}
 }
+const feelingHint='작품을 보고 처음 어떤 느낌이 들었나요? 그 느낌을 짧은 문장으로 적으면 다음 단계로 갈 수 있어요.';
 function panel(){
  const a=works[w], q=esc(question()),help=helpers(a);
- if(step===0)return field('impression',q)+(d.locked?'':'<button id="pin">눈길이 간 곳 짚기 · 선택</button>');
+ if(step===0)return field('impression',q)+'<p id="feelingHint" class="feeling-hint" hidden>'+feelingHint+'</p>'+(d.locked?'':'<button id="pin">눈길이 간 곳 짚기 · 선택</button>');
  const opening=a.questions.split('\n')[0];
  const extra=opening&&opening!==firstFeeling&&opening!=='처음 눈길이 머문 곳은 어디였나요? 어떤 느낌이 들었나요?'?'<details><summary>작품을 더 살펴보기</summary><p>'+esc(opening)+'</p></details>':'';
  if(step===1){
@@ -202,6 +203,17 @@ function render(){
    column.prepend(editor);
    while(editor.nextElementSibling && !editor.querySelector('#first'))editor.append(editor.nextElementSibling);
  }
+ if(step===0){
+   const hint=document.createElement('p');
+   hint.id='buttonHint';hint.className='feeling-hint';hint.textContent=feelingHint;hint.hidden=true;
+   $('method').parentElement.before(hint);
+   $('impression').addEventListener('input',()=>{
+     if(!$('impression').value.trim())return;
+     $('feelingHint').hidden=hint.hidden=true;
+     $('impression').removeAttribute('aria-invalid');
+     $('impression').removeAttribute('aria-describedby');
+   });
+ }
  $('method').onclick=theory; document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>advance(Number(b.dataset.step)));if($('next'))$('next').onclick=()=>advance(step+1);
  $('zoom').onclick=()=>modal('<img class="exhibit" src="'+esc(a.image)+'" alt="'+esc(a.alt)+'">');
  if($('lookAgain'))$('lookAgain').onclick=$('zoom').onclick;
@@ -224,8 +236,16 @@ function render(){
 
 }
 function advance(n){
+ if(step===0 && n>0 && !d.locked && !d.impression?.trim()){
+   $('feelingHint').hidden=false;
+   $('buttonHint').hidden=false;
+   $('impression').setAttribute('aria-describedby','feelingHint');
+   $('impression').setAttribute('aria-invalid','true');
+   $('impression').focus();
+   return;
+ }
  if((n===2||n===3)&&!d.evidence?.trim()&&!d.locked){step=1;render();$('evidence').focus();status('작품에서 본 모습을 먼저 적어 주세요.');return}
- if(w===0&&step===0&&n===1&&!d.impression?.trim()){status('나의 첫 느낌을 한마디 남겨 보세요.');$('impression').focus();return}const guide=w===0&&step===0&&n===1&&!d.guideSeen;
+ const guide=w===0&&step===0&&n===1&&!d.guideSeen;
  step=n;pinMode=false;d.step=n;if(guide)d.guideSeen=true;saveLocal();render();}
 async function route(){
  const id=++routeId;if(timer){clearTimeout(timer);if(inRoom)flush();timer=0}inRoom=false;try{await catalog(session.room)}catch(e){status(e.message);return}if(id!==routeId)return;const m=location.hash.match(/^#room-([123])$/);if(!m){home();return}
