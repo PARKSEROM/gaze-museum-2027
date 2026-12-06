@@ -79,7 +79,7 @@ function api(path,b){
  if(path==='final'&&row.first&&String(b.final||'').trim()&&String(b.reason||'').trim()){db.prepare('UPDATE notes SET final=?,reason=? WHERE id=?').run(String(b.final).slice(0,5000),String(b.reason).slice(0,5000),row.id);return {}}
  fail(400,'입력 내용을 확인하세요.');
 }
-const assets=new Set(['index.html','main.css','app.js','art/intro-chair.jpg','art/paper.png','fonts/reading.woff2','fonts/LICENSE.txt',...['79802','267530','45434','437984','435882'].map(i=>'art/'+i+'.jpg')]);
+const assets=new Set(['index.html','main.css','app.js','art/intro-chair.jpg','art/paper.png','art/museum-lettering.jpg','fonts/reading.woff2','fonts/LICENSE.txt',...['79802','267530','45434','437984','435882'].map(i=>'art/'+i+'.jpg')]);
 http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://localhost');
  if(url.pathname.startsWith('/api/')){
